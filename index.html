@@ -52,14 +52,154 @@
   #help .close { position: sticky; top: 0; float:right; margin-top:10px; }
   a { color: var(--fg); }
   footer { margin-top: 26px; color: var(--dim); font-size: 13px; text-align:center; }
+  /* ---------- simple view ---------- */
+  #simple { max-width: 660px; color:#fff; font-size:18px; line-height:1.5; }
+  #simple h1 { color:var(--fg); font-weight:600; font-size:clamp(30px, 8vw, 46px); }
+  #simple .tag { text-align:center; margin:2px 0 20px; color:#ddd; }
+  #simple button, dialog button { font-size:18px; border-radius:10px; padding:11px 20px; }
+  #simple button.big, dialog button.big { background:var(--fg); border-color:var(--fg); }
+  #simple button.big:hover, dialog button.big:hover { background:#fff27a; }
+  #simple button.plain, dialog button.plain { background:none; color:#fff; border-color:#777; }
+  #simple button.plain:hover, dialog button.plain:hover { border-color:#fff; background:#222; }
+  #simple button.text { background:none; border:none; color:#fff; padding:6px 0; text-decoration:underline; font-weight:400; font-size:17px; }
+  .card { background:#161616; border:1px solid #444; border-radius:14px; padding:18px 20px; margin:0 0 16px; }
+  .card h2 { margin:0 0 6px; font-size:22px; display:flex; align-items:center; gap:12px; }
+  .card h2 .n { flex:none; width:34px; height:34px; border-radius:50%; background:var(--fg); color:#000; display:inline-flex; align-items:center; justify-content:center; font-size:19px; }
+  .card p { margin:6px 0 12px; }
+  .card.off { opacity:.55; }
+  .btns { display:flex; flex-wrap:wrap; gap:10px; }
+  .card input[type=text], dialog input[type=text], dialog input[type=password] { width:100%; font-size:20px; padding:10px 12px; border-radius:8px; margin:4px 0 12px; }
+  .card textarea { font:18px/1.45 "Segoe UI", system-ui, sans-serif; border-radius:8px; padding:10px 12px; height:120px; margin-bottom:8px; }
+  .card textarea.paste { height:56px; font-size:16px; }
+  .card ol { padding-left:26px; margin:8px 0; }
+  .note { border:2px solid #fff; border-radius:14px; padding:13px 18px; margin:0 0 16px; overflow-wrap:anywhere; }
+  .note.warn { border-color:#ff9000; }
+  .note p { margin:0 0 10px; } .note p:last-child { margin-bottom:0; }
+  .letter { border:3px solid var(--fg); }
+  .letter .txt { background:#fff; color:#000; border-radius:8px; padding:14px 16px; font-size:20px; white-space:pre-wrap; overflow-wrap:anywhere; margin:10px 0 14px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 12px; }
+  #simple .chips button { background:none; color:#fff; border-color:#777; border-radius:99px; padding:6px 16px; }
+  #simple .chips button[aria-pressed=true] { background:#fff; color:#000; border-color:#fff; }
+  #simple details { margin:0 0 16px; } #simple summary { cursor:pointer; padding:6px 0; }
+  #simple footer { color:#ccc; font-size:15px; }
+  .person { display:flex; flex-wrap:wrap; align-items:center; gap:4px 18px; border-top:1px solid #333; padding:8px 0; }
+  .person b { flex:1 1 90px; overflow-wrap:anywhere; }
+  .words { font:600 19px/1.5 Consolas, "Cascadia Mono", monospace; background:#fff; color:#000; border-radius:8px; padding:10px 14px; overflow-wrap:anywhere; margin:4px 0 12px; }
+  .soft { color:#bbb; font-size:16px; }
+  dialog { background:#161616; color:#fff; border:2px solid #fff; border-radius:14px; max-width:480px; width:calc(100% - 28px); padding:20px; font-size:18px; }
+  dialog::backdrop { background:rgba(0,0,0,.75); }
+  dialog h2 { margin:0 0 8px; font-size:22px; } dialog p { white-space:pre-line; overflow-wrap:anywhere; }
+  dialog p.warn { border-left:4px solid #ff9000; padding-left:12px; }
+  @media (max-width:480px) { #simple { padding:14px 12px 30px; } .card { padding:16px 15px; } #simple .btns button { flex:1 1 100%; } #busy div { min-width:0; margin:0 14px; } }
 </style>
 </head>
 <body>
-<main>
+<main id="simple" class="hidden">
+  <h1>Secret Messages</h1>
+  <p class="tag">Only the two of you can read them.</p>
+
+  <div id="sNote" class="note hidden" role="status"></div>
+
+  <section id="sLetter" class="card letter hidden" aria-live="polite">
+    <h2>A secret message for you</h2>
+    <div class="txt" id="sLetterText"></div>
+    <div class="btns"><button class="big" id="sWriteBack">Write back</button><button class="plain" id="sLetterClose">Close it</button></div>
+    <p class="soft" style="margin-bottom:0">This page doesn't keep a copy. To read it again, tap the link again.</p>
+  </section>
+
+  <section id="sSetup" class="card hidden">
+    <h2 id="sHello">Let's get you started</h2>
+    <p id="sHelloText"></p>
+    <label for="sName">Your first name</label>
+    <input type="text" id="sName" maxlength="40" autocomplete="given-name" spellcheck="false">
+    <div class="btns"><button class="big" id="sStart">Get started</button></div>
+    <div id="sHow">
+      <p style="margin-top:18px"><b>How it works</b></p>
+      <ol>
+        <li><b>Connect.</b> Send someone an invite link. They tap it and send one back.</li>
+        <li><b>Write.</b> Type your message and send it as a locked link.</li>
+        <li><b>Read.</b> Tap a locked link they send you, and it opens.</li>
+      </ol>
+    </div>
+    <button class="text" id="sRestore1">I have a backup file</button>
+  </section>
+
+  <div id="sMain" class="hidden">
+    <section class="card" id="sOwe">
+      <h2 id="sOweTitle"></h2>
+      <p id="sOweText"></p>
+      <div class="btns"><button class="big" id="sOweSend"></button><button class="plain" id="sOweCopy">Copy it instead</button></div>
+      <button class="text" id="sOweDone">I already did this</button>
+    </section>
+
+    <section class="card" id="sConnect">
+      <h2><span class="n">1</span> Connect</h2>
+      <p id="sConnectText"></p>
+      <button class="text" id="sMore">Connect with another person</button>
+      <div class="btns" id="sInviteBtns"><button class="big" id="sInvite"></button><button class="plain" id="sInviteCopy">Copy it instead</button></div>
+    </section>
+
+    <section class="card" id="sWrite">
+      <h2><span class="n">2</span> <span id="sWriteTitle">Write</span></h2>
+      <div id="sCompose">
+        <div class="chips" id="sWho" role="group" aria-label="Who is it for?"></div>
+        <textarea id="sText" maxlength="2000" aria-label="Your message" placeholder="Type your message here"></textarea>
+        <div class="btns"><button class="big" id="sLock"></button></div>
+      </div>
+      <div id="sLocked" class="hidden">
+        <p id="sLockedText"></p>
+        <div class="btns"><button class="big" id="sSend"></button><button class="plain" id="sSendCopy">Copy it instead</button><button class="plain" id="sAgain">Write another</button></div>
+      </div>
+    </section>
+
+    <section class="card" id="sRead">
+      <h2><span class="n">3</span> Read</h2>
+      <p>When a secret message arrives, <b>tap its link</b> and it opens here.</p>
+      <label for="sPaste">Link didn't work? Copy the whole message and paste it here:</label>
+      <textarea id="sPaste" class="paste" spellcheck="false" placeholder="Paste here"></textarea>
+      <div class="btns"><button class="plain" id="sOpen">Open it</button></div>
+    </section>
+
+    <details class="card" id="sSettings">
+      <summary><b>My people, passphrase and backup</b></summary>
+      <div id="sPeople"></div>
+      <p style="margin-top:16px"><b>My passphrase</b></p>
+      <div id="sPassSaved">
+        <p>It locks your private key, the secret part that opens your messages. This device remembers it, so you don't have to type it. You only need it to use your backup.</p>
+        <div class="words hidden" id="sPassWords"></div>
+        <div class="btns"><button class="plain" id="sPassShow">Show my passphrase</button><button class="plain" id="sPassForget">Ask me for it every time</button></div>
+      </div>
+      <p id="sPassAsk">This device doesn't remember your passphrase, so you'll be asked for it when you open a message.</p>
+      <p style="margin-top:20px"><b>Backup</b></p>
+      <p>Your key lives only in this browser. Clearing your browser data deletes it, and an iPhone can do that by itself if you don't visit for a while. A backup brings everything back. Without one, you'd start again with a new invite.</p>
+      <div class="btns"><button class="plain" id="sBackup">Save a backup</button><button class="plain" id="sRestore2">Restore a backup</button></div>
+    </details>
+  </div>
+
+  <footer>
+    <p>Your messages are locked and opened on your own device. This page is blocked from sending anything over the internet.</p>
+    <button class="text" id="sHelp">Help</button> &nbsp;·&nbsp; <button class="text" id="sAdvanced">Advanced view</button>
+  </footer>
+  <input type="file" id="fileBackup" class="hidden">
+</main>
+
+<dialog id="ask">
+  <form method="dialog">
+    <h2 id="askTitle"></h2>
+    <p id="askText"></p>
+    <label id="askLabel" for="askInput"></label>
+    <input id="askInput" type="text" maxlength="128" autocomplete="off" spellcheck="false">
+    <label id="askCheckRow" style="display:block;margin-bottom:14px"><input type="checkbox" id="askCheck"> <span id="askCheckText"></span></label>
+    <div class="btns"><button class="big" id="askYes" value="yes"></button><button class="plain" id="askNo" value="no" formnovalidate></button></div>
+  </form>
+</dialog>
+
+<main id="advanced" class="hidden">
   <h1>Post Quantum Cryptography</h1>
   <div class="sub">Hybrid ML-KEM-1024 + X25519 · AES-256-GCM</div>
 
   <div class="toolbar">
+    <button id="btnSimple" title="Back to the easy 1-2-3 view">Simple View</button>
     <button id="btnHelp" title="Step-by-step instructions (?)">Help / How To Use</button>
     <button id="btnGenerate" title="First time only: makes your public key (to encrypt) and private key (to decrypt)">Generate Keys</button>
     <button id="btnImport" title="Load publickey.key and privatekey.key, e.g. from C:\Keys of the Windows program">Import Keys…</button>
@@ -124,8 +264,40 @@
 
 <div id="busy" class="hidden"><div><span id="busyText">Working…</span><progress id="busyBar" max="1" value="0"></progress></div></div>
 
-<div id="help" class="hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
-  <div class="panel">
+<div id="help" class="hidden" role="dialog" aria-modal="true" aria-label="Help">
+  <div class="panel" id="helpSimple" style="color:#fff">
+    <button class="close" id="btnHelpClose2">Got it</button>
+    <h2>How to send secret messages</h2>
+    <h3>1. Connect (once per person)</h3>
+    <p>Send your invite link by text, chat or email. The other person taps it, types their first name, and sends a link back. Tap that link and you're connected.</p>
+    <h3>2. Write</h3>
+    <p>Type your message and press the yellow button. It becomes a long, scrambled link. Send that link like any other text. Only the person you picked can open it. Not even you can.</p>
+    <h3>3. Read</h3>
+    <p>Tap the link you were sent. The message opens on your screen.</p>
+    <h3>If something goes wrong</h3>
+    <ul>
+      <li><b>The link opened, but it says there's no key here.</b> Some apps, like Facebook and Gmail, open links in their own small browser. Copy the message and paste it into step 3 in the browser where you set this up.</li>
+      <li><b>Part of the message is missing.</b> The links are very long, and some apps cut them short. Try sending it by email or another chat app.</li>
+      <li><b>New phone or computer?</b> Restore your backup there. Or just get started again and send a new invite.</li>
+    </ul>
+    <h3>Is it real?</h3>
+    <p>Yes. It uses the same kind of encryption governments are moving to so that future quantum computers can't break it. Nobody in between can read your messages: not the phone company, the email company or this website.</p>
+    <h3>What it can't do</h3>
+    <ul>
+      <li>Anyone who can use your unlocked phone or computer can open messages sent to you.</li>
+      <li>Others can still see <i>that</i> you sent something, and when. They just can't see what it says.</li>
+      <li>A message doesn't prove who wrote it. Go by whose phone number or email it came from.</li>
+      <li>To make sure nobody swapped an invite on the way, open <b>My people</b>, press <b>Safety check</b>, and compare the codes on a phone call.</li>
+    </ul>
+    <h3>Keyboard</h3>
+    <table>
+      <tr><td><kbd>?</kbd></td><td>Show / hide this help (when not typing in a box)</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Close this help</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Lock the message you're writing, or open the one you pasted</td></tr>
+    </table>
+    <p><b>Advanced view</b> (at the bottom of the page) has key files, the Windows program's formats and the technical details.</p>
+  </div>
+  <div class="panel" id="helpAdvanced">
     <button class="close" id="btnHelpClose">Got it</button>
     <h2 id="helpTitle">How to use Post Quantum Encryption</h2>
     <p>This page scrambles (encrypts) text so that only the person with the matching <b>private key</b> and <b>passphrase</b> can read it again. Everything happens in your browser: nothing is uploaded.</p>
@@ -197,7 +369,7 @@ var PQC=(()=>{var Oe=Object.defineProperty;var Wo=Object.getOwnPropertyDescripto
 (() => {
   const $ = (id) => document.getElementById(id);
   const MIN_PASS = 20;
-  const LS = { pub: 'pqc.publicKey', sec: 'pqc.privateKey', friends: 'pqc.friends', seenHelp: 'pqc.seenHelp' };
+  const LS = { pub: 'pqc.publicKey', sec: 'pqc.privateKey', friends: 'pqc.friends' };
   const te = new TextEncoder(), td = new TextDecoder('utf-8', { fatal: true });
 
   // ---------- small helpers ----------
@@ -321,6 +493,7 @@ var PQC=(()=>{var Oe=Object.defineProperty;var Wo=Object.getOwnPropertyDescripto
       PQC.wipeKey(kp.privateKey);
       store.set(LS.pub, b64(PQC.serializePublicKey(kp.publicKey)));
       store.set(LS.sec, b64(locked));
+      if (store.get(LS.pass)) store.set(LS.pass, pass);
       refreshKeys(); $('recipient').value = 'me'; refreshKeys();
       status('Keys generated and kept in this browser. Click Export Keys to download a backup.', 'ok');
       busy(false);
@@ -384,7 +557,7 @@ var PQC=(()=>{var Oe=Object.defineProperty;var Wo=Object.getOwnPropertyDescripto
     }
     if ((store.get(LS.pub) || store.get(LS.sec)) && !confirm('Replace the keys kept in this browser with the imported ones?')) return;
     if (pub) store.set(LS.pub, b64(pubBytes));
-    if (sec) store.set(LS.sec, b64(sec));
+    if (sec) { store.set(LS.sec, b64(sec)); if (store.get(LS.pass)) store.set(LS.pass, $('pass').value); }
     else if (pub) store.del(LS.sec);   // a lone public key: drop a private key that wouldn't match it
     refreshKeys(); $('recipient').value = 'me'; refreshKeys();
     status(sec ? 'Keys imported: you can encrypt and decrypt.' : 'Public key imported: you can encrypt, but not decrypt.', 'ok');
@@ -450,7 +623,8 @@ var PQC=(()=>{var Oe=Object.defineProperty;var Wo=Object.getOwnPropertyDescripto
     const pass = $('pass').value, err = validatePassphrase(pass);
     if (err) { alert(err); $('pass').focus(); return; }
     if (!mySec()) { alert('There is no private key in this browser. Generate Keys or Import Keys first.'); return; }
-    const text = $('cipher').value.trim();
+    let text = $('cipher').value.trim();
+    if (/#m=/.test(text)) { const r = readAnything(text); if (r.type === 'message') text = b64(r.bytes); }   // a link from the simple view
     if (!text) { alert('Nothing to decrypt: paste encrypted text in box 2, or use Read From File.'); $('cipher').focus(); return; }
     let pkg;
     try { pkg = unb64(text); if (!PQC.isPackage(pkg)) throw new PQC.FormatError('This is not encrypted text made by this program (no PQC header).'); }
@@ -517,7 +691,7 @@ var PQC=(()=>{var Oe=Object.defineProperty;var Wo=Object.getOwnPropertyDescripto
   let helpReturn = null;
   function showHelp(on) {
     const h = $('help');
-    if (on) { helpReturn = document.activeElement; h.classList.remove('hidden'); h.scrollTop = 0; $('btnHelpClose').focus(); store.set(LS.seenHelp, '1'); }
+    if (on) { helpReturn = document.activeElement; h.classList.remove('hidden'); h.scrollTop = 0; show('helpSimple', isSimple()); show('helpAdvanced', !isSimple()); $(isSimple() ? 'btnHelpClose2' : 'btnHelpClose').focus(); }
     else { h.classList.add('hidden'); if (helpReturn && helpReturn.focus) helpReturn.focus(); }
   }
   $('btnHelp').onclick = () => showHelp(true);
@@ -527,18 +701,426 @@ var PQC=(()=>{var Oe=Object.defineProperty;var Wo=Object.getOwnPropertyDescripto
     const helpOpen = !$('help').classList.contains('hidden');
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'checkbox';
     if (e.key === 'Escape' && helpOpen) { showHelp(false); e.preventDefault(); return; }
+    if ($('ask').open) return;
     if (e.key === '?' && !typing) { showHelp(!helpOpen); e.preventDefault(); return; }
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !helpOpen) {
       if (e.target.id === 'plain') { doEncrypt(); e.preventDefault(); }
+      else if (e.target.id === 'sText') { doLock(); e.preventDefault(); }
+      else if (e.target.id === 'sPaste') { openPasted(); e.preventDefault(); }
       else if (e.target.id === 'cipher' || e.target.id === 'pass') { doDecrypt(); e.preventDefault(); }
     }
   });
+
+  // ==================== simple view ====================
+  // Same keys, same encryption. Public keys and messages travel as links: everything is after the #,
+  // which browsers never send to the web server.
+  //   #i=<name>&k=<public key>[&r=1]&z=1   invite (r=1: a reply to an invite)
+  //   #m=<encrypted message>&z=1           message       (z=1 shows that the link wasn't cut short)
+  const WORDS = ('Acorn Banner Blizzard Cabbage Canary Doorbell Drizzle Firefly Gopher Hedgehog Lollipop Amber Anchor Angel Apple April Apron Arrow Autumn Bacon Badge Bagel Baker Balloon Banana Banjo Barn Basket Beach Beacon Bear Beaver Bell Berry ' +
+    'Bicycle Birch Biscuit Blanket Blossom Boat Bonnet Book Bottle Branch Bread Breeze Brick Bridge Brook Broom Bubble Bucket Bunny Butter Button Cabin Cactus Camel ' +
+    'Camera Candle Canoe Canyon Caramel Carpet Carrot Castle Cedar Cello Cherry Chess Chimney Cinnamon Circus Clock Cloud Clover Coast Cobbler Cocoa Coconut Comet Compass Cookie ' +
+    'Copper Coral Cotton Cougar Cousin Cradle Crayon Cricket Crystal Cupcake Curtain Cushion Daisy Dancer Desert Diamond Dinner Dolphin Donkey Dragon Drum Eagle Easel ' +
+    'Echo Elbow Elephant Ember Engine Falcon Farmer Feather Fern Fiddle Finch Flamingo Flute Forest Fossil Fountain Garden Garlic Ginger Giraffe Glacier Glove Goose ' +
+    'Grape Guitar Hammer Harbor Harvest Hazel Helmet Hollow Honey Horse Iceberg Igloo Island Ivory Jacket Jasmine Jelly Jigsaw Jungle Kayak Kettle Kitten Koala ' +
+    'Ladder Lagoon Lantern Lemon Leopard Lilac Lizard Lobster Locket Magnet Mango Maple Marble Market Meadow Melon Mirror Mitten Monkey Moose Mountain Muffin Napkin ' +
+    'Nectar Needle Noodle Nutmeg Oasis Ocean Olive Onion Orange Orchard Otter Oyster Paddle Palace Pancake Panda Parrot Peach Peanut Pebble Pelican Pencil Penguin Pepper ' +
+    'Piano Picnic Pigeon Pillow Planet Plum Pocket Pony Popcorn Potato Pretzel Pumpkin Puzzle Quilt Rabbit Raccoon Radish Rainbow Raven Ribbon River Robin Rocket ' +
+    'Saddle Sailor Salmon Sandal Scarf Seashell Shadow Silver Sparrow Spoon Squirrel Summer Sunset Teapot Thunder Tiger Timber Tomato Trumpet Tulip Turtle Umbrella ' +
+    'Velvet Violin Wagon Waffle Walnut Willow Whistle Window Winter Wizard Yogurt Zebra').split(' ');
+  LS.name = 'pqc.name'; LS.pass = 'pqc.passphrase'; LS.mode = 'pqc.view'; LS.sent = 'pqc.sent';
+
+  function makePassphrase() {              // 6 words of 256 + 2 digits: about 54 random bits, on top of Argon2id
+    const r = crypto.getRandomValues(new Uint8Array(6));
+    let d; do { d = crypto.getRandomValues(new Uint8Array(1))[0]; } while (d >= 180);
+    return [...r].map((b) => WORDS[b % WORDS.length]).join('-') + '-' + (10 + d % 90);
+  }
+  const b64url = (u8) => b64(u8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unb64url = (s) => { s = s.replace(/-/g, '+').replace(/_/g, '/'); return unb64(s + '='.repeat((4 - s.length % 4) % 4)); };
+  const encName = (s) => encodeURIComponent(s).replace(/[!'()*~._-]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+  const cleanName = (s) => [...String(s || '').replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, 40).join('');
+  const pageUrl = () => /^https?:$/.test(location.protocol) ? location.origin + location.pathname : 'https://mikeiem.github.io/PQC/';
+  const fpOf = (key) => PQC.fingerprint(PQC.parsePublicKey(unb64(key)));
+
+  // Finds an invite or a message in whatever was tapped or pasted: a link, a chat text around a link, or plain encrypted text.
+  function readAnything(text) {
+    const t = String(text || '').replace(/&amp;/g, '&').replace(/[\s>\u200b\u00ad]+/g, '');
+    let m;
+    try {
+      if ((m = /#m=([\w-]*)(&z=1)?/.exec(t))) {
+        if (!m[2]) return { type: 'cut' };
+        const bytes = unb64url(m[1]);
+        return PQC.isPackage(bytes) ? { type: 'message', bytes } : { type: 'none' };
+      }
+      if ((m = /#i=([^&#]*)(?:&k=([\w-]*))?(&r=1)?(&z=1)?/.exec(t))) {
+        if (!m[2] || !m[4]) return { type: 'cut' };
+        const bytes = unb64url(m[2]); PQC.parsePublicKey(bytes);
+        let name = ''; try { name = cleanName(decodeURIComponent(m[1])); } catch {}
+        return { type: 'invite', name, key: b64(bytes), reply: !!m[3] };
+      }
+      if ((m = /UFFDM[A-Za-z0-9+/]+={0,2}/.exec(t))) {
+        // text around it can run into the Base64, so prefer an unbroken piece of the original
+        const piece = String(text).split(/\s+/).find((w) => /^UFFDM[A-Za-z0-9+/]{2000,}={0,2}$/.test(w));
+        const s = piece || m[0];
+        if (s.length < 2184) return { type: 'cut' };
+        const bytes = unb64(s);
+        if (PQC.isPackage(bytes)) return { type: 'message', bytes };
+      }
+    } catch { return { type: 'cut' }; }
+    return { type: 'none' };
+  }
+
+  // ---------- little dialog ----------
+  function ask(o) {
+    return new Promise((resolve) => {
+      const d = $('ask');
+      $('askTitle').textContent = o.title;
+      $('askText').textContent = o.text || ''; $('askText').className = o.warn ? 'warn' : '';
+      const inp = $('askInput');
+      inp.classList.toggle('hidden', !o.label); $('askLabel').classList.toggle('hidden', !o.label);
+      $('askLabel').textContent = o.label || ''; inp.type = o.password ? 'password' : 'text'; inp.value = o.value || '';
+      $('askCheckRow').classList.toggle('hidden', !o.check); $('askCheckText').textContent = o.check || ''; $('askCheck').checked = false;
+      $('askYes').textContent = o.yes || 'OK';
+      $('askNo').textContent = o.no || 'Cancel'; $('askNo').classList.toggle('hidden', o.no === null);
+      d.returnValue = 'no';
+      d.onclose = () => {
+        const r = d.returnValue === 'yes' ? { value: inp.value, checked: $('askCheck').checked } : null;
+        inp.value = ''; resolve(r);
+      };
+      d.showModal();
+      if (o.label) inp.focus();
+    });
+  }
+  function note(msg, warn, button) {
+    const n = $('sNote'); n.textContent = '';
+    n.classList.toggle('hidden', !msg); n.classList.toggle('warn', !!warn);
+    if (!msg) return;
+    const p = document.createElement('p'); p.textContent = (warn ? '⚠ ' : '✓ ') + msg; n.append(p);
+    if (button) { const b = document.createElement('button'); b.className = 'plain'; b.textContent = button.text; b.onclick = button.run; n.append(b); }
+    n.scrollIntoView({ block: 'nearest' });
+  }
+
+  // ---------- sending: the phone's share sheet, or the clipboard on a computer ----------
+  const canShare = !!navigator.share && matchMedia('(pointer: coarse)').matches;
+  async function copyText(t) {
+    try { await navigator.clipboard.writeText(t); return true; } catch {}
+    const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch {}
+    a.remove(); return ok;
+  }
+  async function send(text, who, copyOnly) {      // true when it was shared or copied
+    if (canShare && !copyOnly) {
+      try { await navigator.share({ text }); note(''); return true; }
+      catch (e) { if (e.name === 'AbortError') return false; }
+    }
+    if (await copyText(text)) { note(`Copied. Now paste it into a text, chat or email to ${who}.`); return true; }
+    note('The browser wouldn\'t let me copy. Try the button again.', true); return false;
+  }
+  const inviteLink = (reply) => `${pageUrl()}#i=${encName(store.get(LS.name) || '')}&k=${b64url(unb64(store.get(LS.pub)))}${reply ? '&r=1' : ''}&z=1`;
+  const inviteText = (reply) => reply
+    ? `It's ${store.get(LS.name)}. Tap this link to finish connecting, then we can send secret messages:\n${inviteLink(true)}`
+    : `It's ${store.get(LS.name)}. Let's send each other secret messages that only we can read! Tap this link to start:\n${inviteLink(false)}`;
+  async function needName() {
+    if (store.get(LS.name)) return true;
+    const r = await ask({ title: 'What\'s your first name?', text: 'So they know who the invite is from.', label: 'Your first name', yes: 'Continue' });
+    const n = r && cleanName(r.value); if (!n) return false;
+    store.set(LS.name, n); return true;
+  }
+
+  // ---------- drawing the simple view ----------
+  let pendingInvite = null, pendingMessage = null, chosen = '', lockedText = '', lockedFor = '', invited = false, moreOpen = false;
+  const hasKeys = () => { try { return !!myPub() && !!mySec(); } catch { return false; } };
+  const show = (id, on) => $(id).classList.toggle('hidden', !on);
+  const names = (l) => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
+
+  function drawSimple() {
+    const ready = hasKeys(), list = friends();
+    show('sSetup', !ready); show('sMain', ready);
+    if (!ready) {
+      const inv = pendingInvite;
+      $('sHello').textContent = inv ? `${inv.name || 'Someone'} invited you` : 'Let\'s get you started';
+      $('sHelloText').textContent = inv ? `You two can send each other secret messages that nobody else can read. There's nothing to install and no account to make.`
+                                        : 'Send messages that nobody else can read. There\'s nothing to install and no account to make.';
+      show('sHow', !inv);
+      return;
+    }
+    const verb = canShare ? 'Send' : 'Copy';
+    const owe = list.find((f) => f.owe);
+    show('sOwe', !!owe);
+    if (owe) {
+      $('sOweTitle').textContent = `One more step: reply to ${owe.name}`;
+      $('sOweText').textContent = `Send this link to ${owe.name}, so they can write to you too.` + (canShare ? '' : ' It gets copied, and you paste it into a text or email.');
+      $('sOweSend').textContent = `${verb} my reply link`;
+    }
+    show('sOweCopy', canShare); show('sInviteCopy', canShare); show('sSendCopy', canShare);
+    const none = !list.length;
+    $('sConnectText').textContent = none
+      ? (invited ? 'When their reply comes, tap the link in it. Then you\'re connected.' : 'Send your invite link to one person. They tap it and send a link back to you.')
+      : `✓ Connected with ${names(list.map((f) => f.name))}.` + (moreOpen ? ' Send this invite to someone new.' : '');
+    $('sInvite').textContent = invited && none ? `${verb} my invite link again` : `${verb} my invite link`;
+    show('sMore', !none && !moreOpen); show('sInviteBtns', none || moreOpen);
+
+    if (!list.some((f) => f.name === chosen)) chosen = none ? '' : list[0].name;
+    const w = $('sWho'); w.textContent = ''; show('sWho', list.length > 1);
+    list.forEach((f) => {
+      const b = document.createElement('button'); b.textContent = f.name; b.setAttribute('aria-pressed', f.name === chosen);
+      b.onclick = () => { chosen = f.name; drawSimple(); $('sText').focus(); }; w.append(b);
+    });
+    $('sWrite').classList.toggle('off', none);
+    $('sWriteTitle').textContent = none ? 'Write (after you connect)' : lockedText ? 'Locked' : `Write to ${chosen}`;
+    $('sText').disabled = none; $('sLock').disabled = none;
+    $('sLock').textContent = canShare ? 'Lock and send' : 'Lock and copy';
+    show('sCompose', !lockedText); show('sLocked', !!lockedText);
+    if (lockedText) {
+      $('sLockedText').textContent = `Your message is locked, and only ${lockedFor} can open it. ` + (canShare ? 'If it didn\'t get sent, send it again.' : `Paste it into a text, chat or email to ${lockedFor}.`);
+      $('sSend').textContent = `${verb} it again`;
+    }
+
+    const box = $('sPeople'); box.textContent = '';
+    list.forEach((f) => {
+      const row = document.createElement('div'); row.className = 'person';
+      const b = document.createElement('b'); b.textContent = f.name; row.append(b);
+      const add = (t, fn) => { const x = document.createElement('button'); x.className = 'text'; x.textContent = t; x.onclick = fn; row.append(x); };
+      add('Safety check', () => safetyCheck(f));
+      add('Remove', async () => {
+        if (!await ask({ title: `Remove ${f.name}?`, text: 'You won\'t be able to write to them until you connect again.', yes: 'Remove', no: 'Keep' })) return;
+        saveFriends(friends().filter((x) => x.name !== f.name)); refreshKeys(); drawSimple();
+      });
+      box.append(row);
+    });
+    const saved = !!store.get(LS.pass);
+    show('sPassSaved', saved); show('sPassAsk', !saved);
+  }
+
+  function safetyCheck(f) {
+    let codes; try { codes = [fpOf(store.get(LS.pub)), fpOf(f.key)].sort(); } catch (e) { note(e.message, true); return; }
+    ask({ title: `Safety check with ${f.name}`, no: null, yes: 'Done',
+      text: `Call ${f.name} and have them open their Safety check with you. You should both see these same two lines:\n\n${codes[0]}\n${codes[1]}\n\nIf they match, nobody swapped your invites on the way. If they don't, remove each other and connect again.` });
+  }
+
+  // ---------- setting up ----------
+  $('sStart').onclick = async () => {
+    const name = cleanName($('sName').value);
+    if (!name) { note('Type your first name first.', true); $('sName').focus(); return; }
+    busy(true, 'Making your secret key…');
+    try {
+      const pass = makePassphrase(), kp = PQC.generateKeyPair();
+      const locked = await PQC.protectPrivateKey(kp.privateKey, pass, progress);
+      PQC.wipeKey(kp.privateKey);
+      store.set(LS.name, name); store.set(LS.pass, pass);
+      store.set(LS.sec, b64(locked)); store.set(LS.pub, b64(PQC.serializePublicKey(kp.publicKey)));
+    } catch (e) {
+      busy(false); note('This browser wouldn\'t save your key. If you\'re in a private window, open the page in a normal one.', true); return;
+    }
+    busy(false);
+    try { navigator.storage.persist().catch(() => {}); } catch {}
+    const inv = pendingInvite; pendingInvite = null;
+    note(''); clearHash();
+    if (inv) addPerson(inv.name || 'My friend', inv);
+    else note(`You're all set, ${name}. Start with step 1.`);
+    refreshKeys(); drawSimple(); scrollTo(0, 0);
+  };
+  $('sName').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('sStart').click(); });
+
+  // ---------- connecting ----------
+  function addPerson(name, inv) {
+    const list = friends().filter((x) => x.name !== name);
+    const f = { name, key: inv.key }; if (!inv.reply) f.owe = true;
+    list.push(f); saveFriends(list); chosen = name; moreOpen = false;
+    note(inv.reply ? `You're connected with ${name}. Write your first secret message below.` : '');   // otherwise the "One more step" card says what to do
+  }
+  async function takeInvite(inv) {
+    if (!hasKeys()) { pendingInvite = inv; drawSimple(); $('sName').focus(); return; }
+    if (inv.key === store.get(LS.pub)) { note('That\'s your own invite link. Send it to the other person for them to tap.', true); return; }
+    const same = friends().find((x) => x.key === inv.key);
+    if (same) { chosen = same.name; drawSimple(); note(`You're already connected with ${same.name}.`); return; }
+    let name = inv.name || '';
+    for (;;) {
+      const r = await ask({ title: `Connect with ${name || 'this person'}?`, text: 'Only say yes if you know who sent you this link.', label: 'Save them as', value: name, yes: 'Connect', no: 'No thanks' });
+      if (!r) return;
+      name = cleanName(r.value);
+      if (!name) continue;
+      if (!friends().some((x) => x.name === name)) break;
+      const rep = await ask({ warn: true, title: `You already know someone called ${name}`, yes: 'Yes, replace it', no: 'Use another name',
+        text: `This link has a different key from the one you have for ${name}. That's normal if they got a new phone or started over.\n\nCall ${name} and ask before you replace it. Otherwise someone could be pretending to be them.` });
+      if (rep) break;
+    }
+    addPerson(name, inv); refreshKeys(); drawSimple();
+  }
+  async function doInvite(copyOnly) {
+    // needName may wait for a dialog; its button press still counts as the tap the share sheet needs
+    if (!await needName()) return;
+    if (await send(inviteText(false), 'the person you want to write to', copyOnly)) { invited = true; drawSimple(); }
+  }
+  $('sInvite').onclick = () => doInvite(false);
+  $('sInviteCopy').onclick = () => doInvite(true);
+  $('sMore').onclick = () => { moreOpen = true; drawSimple(); };
+  const clearOwe = (name) => { saveFriends(friends().map((f) => { if (f.name === name) delete f.owe; return f; })); drawSimple(); };
+  async function doOwe(copyOnly) {
+    const f = friends().find((x) => x.owe); if (!f || !await needName()) return;
+    if (await send(inviteText(true), f.name, copyOnly)) clearOwe(f.name);
+  }
+  $('sOweSend').onclick = () => doOwe(false);
+  $('sOweCopy').onclick = () => doOwe(true);
+  $('sOweDone').onclick = () => { const f = friends().find((x) => x.owe); if (f) clearOwe(f.name); };
+
+  // ---------- writing ----------
+  const sentMark = (bytes) => b64url(bytes.slice(-16));     // to recognise your own link if you tap it
+  const sentList = () => { try { const l = JSON.parse(store.get(LS.sent) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } };
+  async function doLock() {
+    const text = $('sText').value, f = friends().find((x) => x.name === chosen);
+    if (!f) return;
+    if (!text.trim()) { note('Type your message first.', true); $('sText').focus(); return; }
+    let bytes;
+    try { bytes = PQC.encrypt(PQC.parsePublicKey(unb64(f.key)), te.encode(text)); }
+    catch (e) { note(`Couldn't lock it: ${e.message}`, true); return; }
+    lockedText = `🔒 A secret message for you. Tap to open it:\n${pageUrl()}#m=${b64url(bytes)}&z=1`; lockedFor = f.name;
+    try { store.set(LS.sent, JSON.stringify([...sentList(), [sentMark(bytes), f.name]].slice(-100))); } catch {}
+    $('sText').value = '';
+    drawSimple();
+    await send(lockedText, f.name);
+  }
+  $('sLock').onclick = doLock;
+  $('sSend').onclick = () => send(lockedText, lockedFor);
+  $('sSendCopy').onclick = () => send(lockedText, lockedFor, true);
+  function newMessage() { lockedText = ''; note(''); drawSimple(); $('sText').focus(); }
+  $('sAgain').onclick = newMessage;
+
+  // ---------- reading ----------
+  async function getPassphrase(wrong) {
+    const r = await ask({ title: 'Your passphrase', text: wrong ? 'That wasn\'t it. Try again.' : 'Type it to open your message.', warn: wrong, label: 'Passphrase', password: true, check: 'Remember it on this device', yes: 'Open' });
+    return r;
+  }
+  async function readMessage(bytes) {
+    show('sLetter', false); $('sLetterText').textContent = '';
+    const mine = sentList().find((x) => x[0] === sentMark(bytes));
+    if (!hasKeys()) {
+      pendingMessage = bytes;
+      note('There\'s no key in this browser to open this message. If you set this up in another browser or app, copy the message and paste it there, in step 3. New here? Ask the person for an invite link first.', true,
+        { text: 'Copy the message', run: async () => { if (await copyText(`${pageUrl()}#m=${b64url(bytes)}&z=1`)) note('Copied. Open this page in the other browser and paste it in step 3.'); } });
+      return;
+    }
+    let sec = null, wrong = false;
+    while (!sec) {
+      let pass = store.get(LS.pass), remember = false;
+      if (!pass) { const r = await getPassphrase(wrong); if (!r) return; pass = r.value; remember = r.checked; }
+      busy(true, 'Opening your message…');
+      try { sec = await unlockPrivate(pass); if (remember) store.set(LS.pass, pass); }
+      catch (e) {
+        if (e.name !== 'CryptoError') { note(`Couldn't read your key: ${e.message}`, true); return; }
+        store.del(LS.pass); wrong = true;
+      } finally { busy(false); }
+    }
+    try {
+      $('sLetterText').textContent = new TextDecoder().decode(PQC.decrypt(sec, bytes));
+      pendingMessage = null; note(''); show('sLetter', true); drawSimple(); $('sLetter').scrollIntoView({ block: 'start' });
+    } catch (e) {
+      if (mine) note(`You sent this one to ${mine[1]}. It's locked so that only ${mine[1]} can open it.`, true);
+      else if (e.name === 'FormatError') note(`This message can't be opened: ${e.message}`, true);
+      else note('This message was locked for a different key. If you started over or changed phones, send your invite link again and ask them to resend the message.', true);
+    } finally { PQC.wipeKey(sec); }
+  }
+  $('sLetterClose').onclick = () => { $('sLetterText').textContent = ''; show('sLetter', false); };
+  $('sWriteBack').onclick = () => {
+    if (!friends().length) { note('Connect with them first, in step 1.', true); return; }
+    newMessage(); $('sWrite').scrollIntoView({ block: 'start' });
+  };
+
+  async function takeAnything(text) {
+    if ($('ask').open || busyDepth > 0) return;
+    const r = readAnything(text);
+    if (r.type === 'message') await readMessage(r.bytes);
+    else if (r.type === 'invite') await takeInvite(r);
+    else if (r.type === 'cut') note('Part of this link is missing. Copy the whole message and paste it in step 3. If it\'s still cut short, ask them to send it by email or another chat app.', true);
+    else note('That isn\'t a secret message or an invite. Copy the whole message you were sent and try again.', true);
+  }
+  async function openPasted() {
+    const t = $('sPaste').value; if (!t.trim()) { note('Paste the message into the box first.', true); return; }
+    $('sPaste').value = ''; await takeAnything(t);
+  }
+  $('sOpen').onclick = openPasted;
+  $('sPaste').addEventListener('paste', () => setTimeout(openPasted, 0));
+
+  // ---------- passphrase, backup ----------
+  $('sPassShow').onclick = () => {
+    const w = $('sPassWords'), on = w.classList.contains('hidden');
+    w.textContent = on ? store.get(LS.pass) : ''; show('sPassWords', on);
+    $('sPassShow').textContent = on ? 'Hide my passphrase' : 'Show my passphrase';
+  };
+  $('sPassForget').onclick = async () => {
+    const p = store.get(LS.pass);
+    if (!await ask({ title: 'Write it down first', yes: 'I wrote it down', text: `This device will forget your passphrase:\n\n${p}\n\nWithout it, you can't open any messages, and nobody can get it back for you.` })) return;
+    store.del(LS.pass); $('sPassWords').textContent = ''; show('sPassWords', false); $('sPassShow').textContent = 'Show my passphrase'; $('pass').value = ''; updatePassUI(); drawSimple();
+  };
+  $('sBackup').onclick = async () => {
+    const p = store.get(LS.pass);
+    if (!await ask({ title: 'Save a backup', yes: 'Save the file',
+      text: p ? `Write this passphrase on paper. You need it to use the backup:\n\n${p}\n\nKeep the paper and the file in different places.` : 'You need your passphrase to use the backup, so make sure you have it written down.' })) return;
+    download('secret-messages-backup.txt', JSON.stringify({ app: 'secret-messages-backup', version: 1, name: store.get(LS.name) || '', publicKey: store.get(LS.pub), privateKey: store.get(LS.sec), friends: friends() }, null, 1), 'text/plain');
+    note('Backup saved as secret-messages-backup.txt. Your messages can\'t be opened with it unless someone also has your passphrase.');
+  };
+  async function restore() {
+    const [f] = await pickFile($('fileBackup')); if (!f) return;
+    let d, pub;
+    try {
+      d = JSON.parse(await f.text()); if (d.app !== 'secret-messages-backup') throw 0;
+      pub = PQC.parsePublicKey(unb64(d.publicKey)); unb64(d.privateKey);
+    } catch { note('That isn\'t a backup file from this page. Look for secret-messages-backup.txt.', true); return; }
+    let wrong = false;
+    for (;;) {
+      const r = await ask({ title: 'Restore your backup', warn: wrong, text: wrong ? 'That passphrase didn\'t work. Check capitals and dashes.' : 'Type the passphrase you wrote down.' + (hasKeys() ? ' This replaces the key in this browser.' : ''), label: 'Passphrase', yes: 'Restore' });
+      if (!r) return;
+      busy(true, 'Checking your backup…');
+      try {
+        const k = await PQC.unprotectPrivateKey(unb64(d.privateKey), r.value.trim(), progress);
+        const ok = PQC.fingerprint(PQC.publicFromPrivate(k)) === PQC.fingerprint(pub); PQC.wipeKey(k);
+        if (!ok) { note('This backup file is damaged.', true); return; }
+        const list = (Array.isArray(d.friends) ? d.friends : []).filter((x) => { try { return cleanName(x.name) && fpOf(x.key); } catch { return false; } })
+          .map((x) => ({ name: cleanName(x.name), key: x.key, ...(x.owe ? { owe: true } : {}) }));
+        store.set(LS.name, cleanName(d.name)); store.set(LS.pass, r.value.trim()); store.set(LS.pub, d.publicKey); store.set(LS.sec, d.privateKey); saveFriends(list);
+        break;
+      } catch (e) {
+        if (e.name !== 'CryptoError') { note(`Couldn't restore it: ${e.message}`, true); return; }
+        wrong = true;
+      } finally { busy(false); }
+    }
+    refreshKeys(); drawSimple(); note('Your backup is restored. Everything is back.');
+    const inv = pendingInvite, msg = pendingMessage; pendingInvite = pendingMessage = null; clearHash();
+    if (msg) await readMessage(msg); else if (inv) await takeInvite(inv);
+  }
+  $('sRestore1').onclick = $('sRestore2').onclick = restore;
+
+  // ---------- switching views ----------
+  const isSimple = () => !$('simple').classList.contains('hidden');
+  function setView(v) {
+    store.del(LS.mode); if (v === 'advanced') try { store.set(LS.mode, v); } catch {}
+    show('simple', v !== 'advanced'); show('advanced', v === 'advanced');
+    if (v === 'advanced') { if (!$('pass').value && store.get(LS.pass)) { $('pass').value = store.get(LS.pass); updatePassUI(); } refreshKeys(); }
+    else drawSimple();
+    scrollTo(0, 0);
+  }
+  $('sAdvanced').onclick = () => setView('advanced');
+  $('btnSimple').onclick = () => setView('simple');
+  $('sHelp').onclick = () => showHelp(true);
+  $('btnHelpClose2').onclick = () => showHelp(false);
+  // another tab connected someone or changed the keys
+  window.addEventListener('storage', () => { refreshKeys(); drawSimple(); });
+
+  const clearHash = () => { if (location.hash) history.replaceState(null, '', location.pathname + location.search); };
+  function takeHash() {
+    if (!/^#[im]=/.test(location.hash)) return;
+    const h = location.hash;
+    if (hasKeys()) clearHash();          // without keys it stays, so a refresh doesn't lose the invite
+    if (!isSimple()) setView('simple');
+    takeAnything(h);
+  }
+  window.addEventListener('hashchange', takeHash);
 
   // ---------- start ----------
   updatePassUI(); counts(); refreshKeys();
   status(store.get(LS.pub) ? 'Ready. Type text in box 1 and click Encrypt, or paste encrypted text in box 2 and click Decrypt.'
                            : 'First time? Type a passphrase, then click Generate Keys. Click Help (or press ?) for step-by-step instructions.');
-  if (!store.get(LS.pub) && !store.get(LS.seenHelp)) showHelp(true);
+  setView(store.get(LS.mode) === 'advanced' ? 'advanced' : 'simple');
+  takeHash();
 })();
 </script>
 </body>
