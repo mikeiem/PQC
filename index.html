@@ -55,6 +55,8 @@
   /* ---------- simple view ---------- */
   #simple { max-width: 660px; color:#fff; font-size:18px; line-height:1.5; }
   #simple h1 { color:var(--fg); font-weight:600; font-size:clamp(30px, 8vw, 46px); }
+  .topbar { display:flex; justify-content:flex-end; }
+  #simple .topbar button { font-size:15px; padding:6px 14px; }
   #simple .tag { text-align:center; margin:2px 0 20px; color:#ddd; }
   #simple button, dialog button { font-size:18px; border-radius:10px; padding:11px 20px; }
   #simple button.big, dialog button.big { background:var(--fg); border-color:var(--fg); }
@@ -95,6 +97,7 @@
 </head>
 <body>
 <main id="simple" class="hidden">
+  <div class="topbar"><button class="plain" id="sAdvancedTop" title="The original screen, with key files and all the options">Advanced view</button></div>
   <h1>Secret Messages</h1>
   <p class="tag">Only the two of you can read them.</p>
 
@@ -295,7 +298,7 @@
       <tr><td><kbd>Esc</kbd></td><td>Close this help</td></tr>
       <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Lock the message you're writing, or open the one you pasted</td></tr>
     </table>
-    <p><b>Advanced view</b> (at the bottom of the page) has key files, the Windows program's formats and the technical details.</p>
+    <p><b>Advanced view</b> (the button at the top of the page) has key files, the Windows program's formats and the technical details.</p>
   </div>
   <div class="panel" id="helpAdvanced">
     <button class="close" id="btnHelpClose">Got it</button>
@@ -1098,7 +1101,7 @@ var PQC=(()=>{var Oe=Object.defineProperty;var Wo=Object.getOwnPropertyDescripto
     else drawSimple();
     scrollTo(0, 0);
   }
-  $('sAdvanced').onclick = () => setView('advanced');
+  $('sAdvanced').onclick = $('sAdvancedTop').onclick = () => setView('advanced');
   $('btnSimple').onclick = () => setView('simple');
   $('sHelp').onclick = () => showHelp(true);
   $('btnHelpClose2').onclick = () => showHelp(false);
